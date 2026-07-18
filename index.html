@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+
+<title>Sopa Letras UIC</title>
+
+<style>
+
+body{
+    font-family:Arial;
+    text-align:center;
+    background:grey;
+}
+
+
+#barra{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    font-size:30px;
+
+    font-weight:bold;
+
+    margin:20px;
+
+}  
+
+#tablero{
+
+display:grid;
+  
+/*grid-template-columns:repeat(17,45px);*/
+
+grid-gap:2px;
+justify-content:center;
+
+}
+
+.casilla{
+
+width:45px;
+height:45px;
+
+background:white;
+
+border:1px solid gray;
+
+font-size:28px;
+font-weight:bold;
+
+display:flex;
+justify-content:center;
+align-items:center;
+
+cursor:pointer;
+user-select:none;
+
+}
+
+.casilla.seleccion{
+
+background:gold;
+
+}
+
+.casilla.correcta{
+
+background:#66dd66;
+
+color:white;
+
+}
+
+  
+#lista{
+
+    font-size:24px;
+
+    text-align:left;
+
+    line-height:2;
+
+}
+
+  
+#mensaje{
+
+font-size:35px;
+font-weight:bold;
+color:blue;
+margin-top:20px;
+
+}
+
+.modal{
+
+    display:none;
+
+    position:fixed;
+
+    left:0;
+    top:0;
+
+    width:100%;
+    height:100%;
+
+    background:rgba(0,0,0,.7);
+
+    justify-content:center;
+    align-items:center;
+
+    z-index:9999;
+
+}
+
+.modalContenido{
+
+    background:white;
+
+    padding:30px;
+
+    border-radius:15px;
+
+    width:450px;
+
+    text-align:center;
+
+    font-size:24px;
+
+    border:5px solid red;
+
+}
+
+.modalContenido button{
+
+    margin-top:20px;
+
+    padding:12px 25px;
+
+    font-size:22px;
+
+    cursor:pointer;
+
+    border-radius:8px;
+
+    color: white;
+
+    background: navy;
+
+}
+  
+#contenedor{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:flex-start;
+
+    gap:40px;
+
+    margin-top:20px;
+
+}
+
+#panelIzquierdo{
+
+    width:220px;
+
+    min-height:550px;
+
+    background:white;
+
+    border:3px solid black;
+
+    border-radius:12px;
+
+    padding:15px;
+
+}  
+
+
+.autor{
+
+    font-size:16px;
+
+    font-weight:normal;
+
+    color:white;
+
+}
+
+#bienvenida{
+
+    position:fixed;
+
+    left:0;
+    top:0;
+
+    width:100%;
+    height:100%;
+
+    background:rgba(0,0,0,0.70);
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    z-index:9999;
+
+}
+
+#textoBienvenida{
+
+    font-size:80px;
+
+    font-weight:bold;
+
+    padding:40px 80px;
+
+    border-radius:20px;
+
+    background:white;
+
+    animation:zoom 0.8s ease-out,
+              colores 0.25s infinite;
+
+}
+
+
+/* Zoom */  
+@keyframes zoom{
+
+    0%{
+
+        transform:scale(0) rotate(-180deg);
+
+        opacity:0;
+
+    }
+
+    50%{
+
+        transform:scale(1.4) rotate(10deg);
+
+    }
+
+    75%{
+
+        transform:scale(0.9);
+
+    }
+
+    100%{
+
+        transform:scale(1);
+
+        opacity:1;
+
+    }
+
+}  
+
+/* Multicolor */
+
+@keyframes colores{
+
+    0%{
+
+        color:red;
+
+    }
+
+    20%{
+
+        color:orange;
+
+    }
+
+    40%{
+
+        color:green;
+
+    }
+
+    60%{
+
+        color:blue;
+
+    }
+
+    80%{
+
+        color:magenta;
+
+    }
+
+    100%{
+
+        color:red;
+
+    }
+
+}  
+
+  
+</style>
+
+</head>
+
+<body>
+
+  
+<div id="barra">
+
+    <span>⏰ <span id="tiempo">90</span></span>
+
+    <span>⭐ Nota <span id="nota">1.0</span></span>
+
+    <span class="autor">
+        © Derechos Autor | profesor J.F.VEGA (2026)
+    </span>
+
+</div>  
+
+
+<div id="contenedor">
+
+    <div id="panelIzquierdo">
+
+        <h2 style="text-align:left;">PALABRAS UIC:</h2>
+
+        <div id="lista"></div>
+
+    </div>
+
+    <div id="tablero"></div>
+
+</div>
+  
+
+<div id="mensaje"></div>
+
+  
+<div id="modalFinal" class="modal">
+
+    <div class="modalContenido">
+
+        <h2>RESULTADOS FINALES</h2>
+
+        <div id="resultadoFinal"></div>
+
+        <button onclick="location.reload()">
+            Jugar nuevamente
+        </button>
+
+    </div>
+
+</div>
+
+
+<div id="bienvenida">
+
+    <div id="textoBienvenida">
+
+        😎 BIENVENID@
+
+    </div>
+
+</div>  
+  
+  
+<script>
+
+const filas=12;
+const columnas=20;
+
+let bloqueado=false;
+
+const palabras=[
+"ACTIVO",
+"PASIVO",
+"CAPITAL",
+"BALANCE",
+"VENTAS",
+"COMPRAS",
+"INVENTARIO",
+"ADMINISTRAR",
+"SALDO",
+"COMPUTADOR"
+];  
+
+let matriz=[];
+
+const letras="ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+
+let palabrasJuego=[];
+
+  
+function posicionValida(palabra,fila,col,dir){
+
+    for(let i=0;i<palabra.length;i++){
+
+        let f=fila;
+        let c=col;
+
+        if(dir=="H") c+=i;
+        else f+=i;
+
+        if(f>=filas || c>=columnas)
+            return false;
+
+        let letra=matriz[f][c];
+
+        if(letra!="" && letra!=palabra[i])
+            return false;
+    }
+
+    return true;
+
+}
+
+  
+function colocarPalabrasAleatorias(){
+
+    palabrasJuego=[];
+
+    for(let palabra of palabras){
+
+        let colocada=false;
+
+        while(!colocada){
+
+            let dir=Math.random()<0.5?"H":"V";
+
+            let fila;
+            let col;
+
+            if(dir=="H"){
+
+                fila=Math.floor(Math.random()*filas);
+
+                col=Math.floor(Math.random()*(columnas-palabra.length+1));
+
+            }else{
+
+                fila=Math.floor(Math.random()*(filas-palabra.length+1));
+
+                col=Math.floor(Math.random()*columnas);
+
+            }
+
+            if(posicionValida(palabra,fila,col,dir)){
+
+                for(let i=0;i<palabra.length;i++){
+
+                    let f=fila;
+                    let c=col;
+
+                    if(dir=="H")
+                        c+=i;
+                    else
+                        f+=i;
+
+                    matriz[f][c]=palabra[i];
+
+                }
+
+                palabrasJuego.push({
+
+                    texto:palabra,
+                    fila:fila,
+                    col:col,
+                    dir:dir,
+                    encontrada:false
+
+                });
+
+                colocada=true;
+
+            }
+
+        }
+
+    }
+
+}
+
+/*--- inicializar matriz --------- */  
+for(let i=0;i<filas;i++){
+
+matriz[i]=[];
+
+  
+for(let j=0;j<columnas;j++){
+
+    matriz[i][j]="";
+    
+    }
+}
+
+/*--- Colocar palabras a buscar ------ */    
+colocarPalabrasAleatorias();
+
+/*--- Rellenar matriz con letras aleatorias ------- */  
+for(let i=0;i<filas;i++){
+
+    for(let j=0;j<columnas;j++){
+
+        if(matriz[i][j]==""){
+
+            matriz[i][j]=
+            letras[Math.floor(Math.random()*letras.length)];
+
+        }
+
+    }
+
+}
+  
+
+const tablero = document.getElementById("tablero");
+
+tablero.style.gridTemplateColumns = `repeat(${columnas},45px)`;
+  
+let seleccion=[];
+
+for(let i=0;i<filas;i++){
+
+for(let j=0;j<columnas;j++){
+
+let d=document.createElement("div");
+
+d.className="casilla";
+
+d.textContent=matriz[i][j];
+
+d.dataset.fila=i;
+
+d.dataset.col=j;
+
+d.onclick=clickCasilla;
+
+tablero.appendChild(d);
+
+}
+
+}
+
+  
+function clickCasilla(){
+
+    if(bloqueado)return;
+    
+    this.classList.toggle("seleccion");
+    
+    const f=parseInt(this.dataset.fila);
+    
+    const c=parseInt(this.dataset.col);
+    
+    let pos=seleccion.findIndex(x=>x.f==f && x.c==c);
+    
+    if(pos==-1){
+    
+        seleccion.push({f,c,div:this});
+        
+        }else{
+        
+        seleccion.splice(pos,1);
+        
+      }
+    
+    comprobar();
+
+}
+
+  
+function comprobar(){
+
+    for(let p of palabrasJuego){
+    
+    if(p.encontrada)continue;
+    
+    let ok=true;
+    
+    let lista=[];
+    
+    for(let k=0;k<p.texto.length;k++){
+    
+        let f=p.fila;
+        
+        let c=p.col;
+        
+        if(p.dir=="H")c+=k;
+        
+        else f+=k;
+        
+        lista.push({f,c});
+        
+     }
+    
+    if(lista.length!=seleccion.length)continue;
+    
+    for(let x of lista){
+    
+        if(!seleccion.find(y=>y.f==x.f && y.c==x.c))
+        
+        ok=false;
+        
+       }
+    
+    if(ok){
+    
+        p.encontrada=true;
+        
+        for(let s of seleccion){
+    
+            s.div.classList.remove("seleccion");
+        
+            s.div.textContent="";
+        
+            s.div.style.background="#DDDDDD";
+        
+            s.div.style.cursor="default";
+    
+        }
+    
+    seleccion=[];
+    
+    actualizarLista();
+    
+    calcularNota();
+    
+    if(palabrasJuego.every(x=>x.encontrada)){
+    
+        terminar("¡¡EXCELENTE!!");
+        
+       }
+    
+    return;
+    
+    }
+    
+    }
+
+}
+
+  
+function mezclarLista(lista){
+
+    return [...lista].sort(()=>Math.random()-0.5);
+
+}
+  
+
+function actualizarLista(){
+
+    const l=document.getElementById("lista");
+
+    l.innerHTML="";
+
+    mezclarLista(palabrasJuego).forEach(p=>{
+      
+        if(p.encontrada){
+
+            l.innerHTML+=`
+            <div style="
+                color:green;
+                text-decoration:line-through;
+                font-weight:bold;">
+                ✔ ${p.texto}
+            </div>`;
+
+        }else{
+
+            l.innerHTML+=`
+            <div>
+                ${p.texto}
+            </div>`;
+
+        }
+
+    });
+
+}  
+
+  
+actualizarLista();
+
+let tiempo=90;
+
+const reloj=setInterval(()=>{
+
+tiempo--;
+
+document.getElementById("tiempo").textContent=tiempo;
+
+if(tiempo<=0){
+
+clearInterval(reloj);
+
+terminar("Tiempo terminado");
+
+}
+
+},1000);
+
+  
+function calcularNota(){
+
+    let buenas=palabrasJuego.filter(x=>x.encontrada).length;
+    
+    let nota=(1+buenas*6/palabrasJuego.length).toFixed(1);
+    
+    document.getElementById("nota").textContent=nota;
+
+}
+  
+
+function terminar(texto){
+
+    bloqueado=true;
+
+    clearInterval(reloj);
+
+    document.querySelectorAll(".casilla").forEach(c=>{
+
+        c.style.pointerEvents="none";
+
+    });
+
+    let encontradas=
+        palabrasJuego.filter(p=>p.encontrada).length;
+
+    let noEncontradas=
+        palabrasJuego.length-encontradas;
+
+    document.getElementById("resultadoFinal").innerHTML=`
+
+        
+        <p>⭐ Nota: <b>${document.getElementById("nota").textContent}</b></p>
+
+        <p>✅ Palabras encontradas: ${encontradas}</p>
+
+        <p>❌ Palabras faltantes: ${noEncontradas}</p>
+
+        <p>⏰ Tiempo restante: ${document.getElementById("tiempo").textContent} segundos</p>
+
+    `;
+
+    document.getElementById("modalFinal").style.display="flex";
+
+}
+
+
+window.addEventListener("load",()=>{
+
+    setTimeout(()=>{
+
+        document.getElementById("bienvenida").style.display="none";
+
+    },1000);
+
+});  
+  
+
+</script>
+
+</body>
+
+</html>  
